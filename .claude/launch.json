@@ -19,6 +19,12 @@
       "runtimeArgs": ["--prefix", "app", "run", "web", "--", "--port", "8081"],
       "port": 8081,
       "env": { "EXPO_PUBLIC_DATOS_URL": "http://localhost:8090/" }
+    },
+    {
+      "name": "app-web-publicada",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "app", "run", "web", "--", "--port", "8082", "--clear"],
+      "port": 8082
     }
   ]
 }

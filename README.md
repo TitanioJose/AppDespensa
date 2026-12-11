@@ -36,7 +36,7 @@ Profeco bloquea las descargas automáticas, así que el CSV se baja a mano:
 2. En el repositorio: **Settings → Pages → Build and deployment → Deploy from a branch**,
    rama `main`, carpeta `/docs`.
 3. En `app/app.json` cambia `expo.extra.datosUrl` por la URL que te da GitHub Pages,
-   por ejemplo `https://tu-usuario.github.io/AppDespensa/`.
+   por ejemplo `https://tu-usuario.github.io/AppDespensa/` (en este proyecto: `https://conoceaimi.com/AppDespensa/`).
 
 ## Correr la app
 
