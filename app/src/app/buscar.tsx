@@ -1,18 +1,20 @@
 import { Redirect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { Cargando, color, s } from '../components/ui';
+import { Cargando, Ilustracion, color, s } from '../components/ui';
 import { buscarProductos, pesos, titulo } from '../lib/comparar';
 import { useDespensa } from '../lib/despensa';
+import { ilustracion } from '../lib/ilustracion';
+import { textoUnitario } from '../lib/unidades';
 
 export default function Buscar() {
-  const { listo, datos, mapa, lista, agregar } = useDespensa();
+  const { listo, idx, lista, agregar } = useDespensa();
   const [texto, setTexto] = useState('');
-  const resultados = useMemo(() => (datos && mapa ? buscarProductos(datos, mapa, texto) : []), [datos, mapa, texto]);
+  const resultados = useMemo(() => (idx ? buscarProductos(idx, texto) : []), [idx, texto]);
   const cantidades = useMemo(() => new Map(lista.map((a) => [a.clave, a.cantidad])), [lista]);
 
   if (!listo) return <Cargando />;
-  if (!datos || !mapa) return <Redirect href="/ciudad" />;
+  if (!idx) return <Redirect href="/ciudad" />;
 
   return (
     <View style={s.pantalla}>
@@ -40,6 +42,7 @@ export default function Buscar() {
         }
         renderItem={({ item }) => {
           const enLista = cantidades.get(item.clave);
+          const unitario = textoUnitario(item.minimo, item.contenido);
           return (
             <Pressable
               onPress={() => agregar(item.producto)}
@@ -47,12 +50,23 @@ export default function Buscar() {
               accessibilityLabel={`Agregar ${item.producto.p} ${item.producto.pr}`}
               style={({ pressed }) => [s.tarjeta, s.fila, { opacity: pressed ? 0.7 : 1 }, enLista ? { borderColor: color.marca } : null]}
             >
+              <Ilustracion emoji={ilustracion(item.producto.p, item.producto.cat)} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.texto} numberOfLines={1}>{titulo(item.producto.p)}</Text>
                 <Text style={s.tenue} numberOfLines={2}>{item.producto.pr} · {item.producto.m}</Text>
                 <Text style={s.tenue}>
                   {item.minimo === item.maximo ? pesos(item.minimo) : `${pesos(item.minimo)} – ${pesos(item.maximo)}`} · {item.tiendas} {item.tiendas === 1 ? 'tienda' : 'tiendas'}
                 </Text>
+                {unitario !== '' && (
+                  <View style={[s.fila, { gap: 6, flexWrap: 'wrap' }]}>
+                    <Text style={{ fontSize: 13, color: color.texto, fontWeight: '600' }}>desde {unitario}</Text>
+                    {item.mejorUnitario && (
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#7A5600', backgroundColor: '#FFF0C2', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' }}>
+                        MEJOR POR {item.contenido!.unidad === 'pza' ? 'PIEZA' : item.contenido!.unidad === 'kg' ? 'KILO' : 'LITRO'}
+                      </Text>
+                    )}
+                  </View>
+                )}
               </View>
               <View style={{ minWidth: 44, height: 34, borderRadius: 17, paddingHorizontal: 10, backgroundColor: enLista ? color.marca : color.marcaSuave, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: enLista ? '#fff' : color.marca, fontWeight: '700', fontSize: 16 }}>{enLista ? `${enLista}` : '+'}</Text>

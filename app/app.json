@@ -16,7 +16,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.titanio49.despensa"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -26,7 +27,16 @@
     ],
     "scheme": "despensa",
     "extra": {
-      "datosUrl": "https://conoceaimi.com/AppDespensa/"
-    }
+      "datosUrl": "https://conoceaimi.com/AppDespensa/",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b93ba264-e9f9-4d39-8e7c-7ceb9d43f7e2"
+      }
+    },
+    "owner": "titanio49"
   }
 }

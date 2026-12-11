@@ -59,4 +59,6 @@ export type ArticuloLista = {
   presentacion: string;
   marca: string;
   cantidad: number;
+  // true o ausente: acepta cualquier marca de la misma variedad y tamaño parecido.
+  equivalentes?: boolean;
 };

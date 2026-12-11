@@ -1,22 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cargarCiudadGuardada, cargarLista, descargarCiudad, guardarLista } from './almacen';
-import { mapaPrecios, type MapaPrecios } from './comparar';
+import { claveProducto, indexar, type IndiceCiudad } from './comparar';
 import type { ArticuloLista, CiudadIndice, DatosCiudad, Producto } from './tipos';
-import { claveProducto } from './comparar';
 
 type Estado = {
   listo: boolean; // terminó de leer lo guardado en el teléfono
   datos: DatosCiudad | null;
-  mapa: MapaPrecios | null;
+  idx: IndiceCiudad | null;
   lista: ArticuloLista[];
   elegirCiudad: (c: CiudadIndice) => Promise<void>;
   agregar: (p: Producto) => void;
   cambiarCantidad: (clave: string, delta: number) => void;
   quitar: (clave: string) => void;
+  alternarEquivalentes: (clave: string) => void;
+  reemplazar: (clave: string, p: Producto) => void;
   vaciar: () => void;
 };
 
 const Contexto = createContext<Estado | null>(null);
+
+const nuevoArticulo = (p: Producto, cantidad = 1, equivalentes = true): ArticuloLista => ({
+  clave: claveProducto(p), producto: p.p, presentacion: p.pr, marca: p.m, cantidad, equivalentes,
+});
 
 export function DespensaProvider({ children }: { children: ReactNode }) {
   const [listo, setListo] = useState(false);
@@ -37,12 +42,12 @@ export function DespensaProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const mapa = useMemo(() => (datos ? mapaPrecios(datos) : null), [datos]);
+  const idx = useMemo(() => (datos ? indexar(datos) : null), [datos]);
 
   const valor: Estado = {
     listo,
     datos,
-    mapa,
+    idx,
     lista,
     elegirCiudad: async (c) => setDatos(await descargarCiudad(c)),
     agregar: (p) => {
@@ -50,12 +55,20 @@ export function DespensaProvider({ children }: { children: ReactNode }) {
       actualizarLista((l) =>
         l.some((a) => a.clave === clave)
           ? l.map((a) => (a.clave === clave ? { ...a, cantidad: a.cantidad + 1 } : a))
-          : [...l, { clave, producto: p.p, presentacion: p.pr, marca: p.m, cantidad: 1 }],
+          : [...l, nuevoArticulo(p)],
       );
     },
     cambiarCantidad: (clave, delta) =>
       actualizarLista((l) => l.map((a) => (a.clave === clave ? { ...a, cantidad: Math.max(1, a.cantidad + delta) } : a))),
     quitar: (clave) => actualizarLista((l) => l.filter((a) => a.clave !== clave)),
+    alternarEquivalentes: (clave) =>
+      actualizarLista((l) => l.map((a) => (a.clave === clave ? { ...a, equivalentes: a.equivalentes === false } : a))),
+    reemplazar: (clave, p) =>
+      actualizarLista((l) => {
+        const anterior = l.find((a) => a.clave === clave);
+        const nuevo = nuevoArticulo(p, 1, anterior?.equivalentes !== false);
+        return l.filter((a) => a.clave !== nuevo.clave).map((a) => (a.clave === clave ? nuevo : a));
+      }),
     vaciar: () => actualizarLista(() => []),
   };
 

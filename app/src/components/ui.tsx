@@ -43,6 +43,36 @@ export function Boton({ titulo, onPress, variante = 'principal', deshabilitado, 
   );
 }
 
+export function Ilustracion({ emoji, tamano = 44 }: { emoji: string; tamano?: number }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: tamano, height: tamano, borderRadius: tamano / 2, backgroundColor: color.marcaSuave, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Text style={{ fontSize: tamano * 0.55, lineHeight: tamano * 0.7 }}>{emoji}</Text>
+    </View>
+  );
+}
+
+export function Etiqueta({ texto, activa, onPress }: { texto: string; activa?: boolean; onPress?: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'switch' : undefined}
+      accessibilityState={onPress ? { checked: !!activa } : undefined}
+      hitSlop={6}
+      style={{
+        alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4,
+        backgroundColor: activa ? color.marcaSuave : '#EFF0ED', borderWidth: 1, borderColor: activa ? '#BFE0CC' : color.linea,
+      }}
+    >
+      <Text style={{ fontSize: 12, fontWeight: '600', color: activa ? color.marca : color.tenue }}>{texto}</Text>
+    </Pressable>
+  );
+}
+
 export function Cargando() {
   return (
     <View style={{ flex: 1, backgroundColor: color.fondo, alignItems: 'center', justifyContent: 'center' }}>
