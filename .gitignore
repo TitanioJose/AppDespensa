@@ -1,0 +1,6 @@
+# CSV originales de Profeco (pesan cientos de MB; se descargan a mano)
+datos/entrada/*.csv
+datos/entrada/*.zip
+# Salida de pruebas
+datos/test/salida/
+datos/test/muestra.csv
