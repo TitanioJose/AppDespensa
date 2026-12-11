@@ -1,7 +1,8 @@
-import { Redirect } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, Text, View } from 'react-native';
-import { Cargando, Fuente, Ilustracion, Tarjeta, color, s } from '../components/ui';
+import { Linking, Platform, View } from 'react-native';
+import { Aviso, Boton, Cargando, Fuente, Ilustracion, Pantalla, Tarjeta, Texto, color, useLayout, useTam } from '../components/ui';
 import { compararTiendas, fechaCorta, mejorCombinacion, pesos, titulo, type PrecioElegido, type ResultadoTienda } from '../lib/comparar';
 import { useDespensa } from '../lib/despensa';
 import { ilustracion } from '../lib/ilustracion';
@@ -14,24 +15,22 @@ function abrirMapa(t: Tienda) {
   Linking.openURL(url);
 }
 
-// Un renglón de producto: ilustración, cantidad, presentación y marca que se eligió, precio por unidad y subtotal.
+const registrar = (indice: number) => router.push({ pathname: '/registrar', params: { tienda: String(indice) } });
+
 function LineaProducto({ articulo, elegido, subtotal, debajo }: { articulo: ArticuloLista; elegido: PrecioElegido; subtotal: number; debajo?: string }) {
   const p = elegido.opcion.producto;
   const otraMarca = p.m !== articulo.marca || p.pr !== articulo.presentacion;
   const unitario = textoUnitario(elegido.precio, elegido.opcion.contenido);
   return (
-    <View style={[s.fila, { alignItems: 'flex-start' }]}>
-      <Ilustracion emoji={ilustracion(p.p, p.cat)} tamano={32} />
-      <View style={{ flex: 1 }}>
-        <Text style={[s.texto, { fontSize: 14 }]} numberOfLines={1}>
-          {articulo.cantidad} × {titulo(p.p)} <Text style={s.tenue}>{p.pr}</Text>
-        </Text>
-        <Text style={s.tenue} numberOfLines={1}>
-          {titulo(p.m)}{otraMarca ? ' (equivalente)' : ''}{unitario ? ` · ${unitario}` : ''}
-        </Text>
-        {debajo ? <Text style={s.tenue} numberOfLines={1}>{debajo}</Text> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <Ilustracion emoji={ilustracion(p.p, p.cat)} tamano={40} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Texto v="fuerte">{articulo.cantidad} × {titulo(p.p)}</Texto>
+        <Texto v="tenue">{p.pr} · {p.m === 'S/M' ? 'Sin marca' : titulo(p.m)}{otraMarca ? ' (equivalente)' : ''}</Texto>
+        {unitario ? <Texto v="chico">{unitario}</Texto> : null}
+        {debajo ? <Texto v="chico">📍 {debajo}</Texto> : null}
       </View>
-      <Text style={{ fontSize: 14, color: color.texto }}>{pesos(subtotal)}</Text>
+      <Texto v="fuerte">{pesos(subtotal)}</Texto>
     </View>
   );
 }
@@ -39,6 +38,7 @@ function LineaProducto({ articulo, elegido, subtotal, debajo }: { articulo: Arti
 export default function Comparar() {
   const { listo, datos, idx, lista } = useDespensa();
   const [abierta, setAbierta] = useState<number | null>(null);
+  const { cols } = useLayout();
 
   const tiendas = useMemo(() => (idx ? compararTiendas(idx, lista) : []), [idx, lista]);
   const mejor = useMemo(() => (idx ? mejorCombinacion(idx, lista) : null), [idx, lista]);
@@ -51,83 +51,80 @@ export default function Comparar() {
   const masCara = completas.at(-1);
 
   return (
-    <FlatList
-      style={s.pantalla}
-      data={tiendas}
-      keyExtractor={(t) => String(t.indice)}
-      contentContainerStyle={s.contenido}
-      ListHeaderComponent={
-        <View style={{ gap: 12 }}>
+    <Pantalla>
+      <View style={{ flexDirection: cols > 1 ? 'row' : 'column', gap: 14, alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, gap: 14, width: '100%' }}>
           {masBarata ? (
-            <Tarjeta estilo={{ backgroundColor: color.marca, borderColor: color.marca, gap: 4 }}>
-              <Text style={{ color: '#D7EDE0', fontSize: 13 }}>Toda tu lista en una sola tienda</Text>
-              <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>{pesos(masBarata.total)}</Text>
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>{titulo(masBarata.tienda.n)}</Text>
-              {masCara && masCara !== masBarata && (
-                <Text style={{ color: '#D7EDE0', fontSize: 13 }}>Ahorras {pesos(masCara.total - masBarata.total)} contra la más cara ({titulo(masCara.tienda.n)}).</Text>
-              )}
+            <Tarjeta estilo={{ backgroundColor: color.marca, borderColor: color.marca, gap: 6 }}>
+              <Texto estilo={{ color: '#DDF0E4' }}>Toda tu lista en una sola tienda</Texto>
+              <Texto v="grande" estilo={{ color: '#fff' }}>{pesos(masBarata.total)}</Texto>
+              <Texto v="subtitulo" estilo={{ color: '#fff' }}>{titulo(masBarata.tienda.n)}</Texto>
+              {masCara && masCara !== masBarata ? (
+                <Texto estilo={{ color: '#DDF0E4' }}>Ahorras {pesos(masCara.total - masBarata.total)} contra la más cara ({titulo(masCara.tienda.n)}).</Texto>
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
+                <Boton titulo="Ver en el mapa" icono="map" variante="secundario" onPress={() => abrirMapa(masBarata.tienda)} estilo={{ flexGrow: 1 }} />
+                <Boton titulo="Ya compré aquí" icono="checkmark-done" variante="secundario" onPress={() => registrar(masBarata.indice)} estilo={{ flexGrow: 1 }} />
+              </View>
             </Tarjeta>
           ) : (
-            <Tarjeta estilo={{ backgroundColor: color.alertaSuave, borderColor: color.alertaSuave }}>
-              <Text style={{ color: color.alerta }}>Ninguna tienda tiene registrados todos tus productos. Abajo ves cuáles tiene cada una.</Text>
-            </Tarjeta>
+            <Aviso tipo="error" texto="Ninguna tienda tiene registrados todos tus productos. Abajo ves cuáles tiene cada una." />
           )}
 
-          <Tarjeta estilo={{ gap: 10 }}>
-            <Text style={s.titulo}>Comprando cada cosa donde está más barata</Text>
-            <Text style={s.precio}>
-              {pesos(mejor.total)} <Text style={s.tenue}>en {mejor.tiendas} {mejor.tiendas === 1 ? 'tienda' : 'tiendas'}</Text>
-            </Text>
+          <Tarjeta estilo={{ gap: 12 }}>
+            <Texto v="subtitulo">Si compras cada cosa donde está más barata</Texto>
+            <Texto v="precio">{pesos(mejor.total)} <Texto v="tenue">en {mejor.tiendas} {mejor.tiendas === 1 ? 'tienda' : 'tiendas'}</Texto></Texto>
             {mejor.opciones.map((o) => (
               <LineaProducto key={o.articulo.clave} articulo={o.articulo} elegido={o.elegido} subtotal={o.subtotal} debajo={titulo(o.tienda.n)} />
             ))}
-            {mejor.sinPrecio.length > 0 && (
-              <Text style={{ color: color.alerta, fontSize: 13 }}>Sin precio en esta ciudad: {mejor.sinPrecio.map((a) => titulo(a.producto)).join(', ')}</Text>
-            )}
+            {mejor.sinPrecio.length > 0 ? (
+              <Aviso tipo="error" texto={`Sin precio en tu ciudad: ${mejor.sinPrecio.map((a) => titulo(a.producto)).join(', ')}`} />
+            ) : null}
           </Tarjeta>
-
-          <Text style={[s.tenue, { fontWeight: '700', letterSpacing: 0.5, marginTop: 4 }]}>TODAS LAS TIENDAS ({tiendas.length})</Text>
         </View>
-      }
-      renderItem={({ item, index }) => (
-        <FilaTienda r={item} posicion={index + 1} totalLista={lista.length} abierta={abierta === item.indice} alternar={() => setAbierta(abierta === item.indice ? null : item.indice)} />
-      )}
-      ListEmptyComponent={<Text style={[s.tenue, { textAlign: 'center' }]}>Ninguna tienda de esta ciudad tiene precios de tu lista.</Text>}
-      ListFooterComponent={
-        <Fuente periodo={`del ${fechaCorta(datos.periodo.desde)} al ${fechaCorta(datos.periodo.hasta)}`} />
-      }
-    />
+
+        <View style={{ flex: 1, gap: 12, width: '100%' }}>
+          <Texto v="subtitulo">Todas las tiendas ({tiendas.length})</Texto>
+          <Texto v="tenue">Toca una tienda para ver el detalle.</Texto>
+          {tiendas.length === 0 ? <Aviso tipo="error" texto="Ninguna tienda de tu ciudad tiene precios de tu lista." /> : null}
+          {tiendas.map((r, i) => (
+            <FilaTienda key={r.indice} r={r} posicion={i + 1} totalLista={lista.length} abierta={abierta === r.indice}
+              alternar={() => setAbierta(abierta === r.indice ? null : r.indice)} />
+          ))}
+        </View>
+      </View>
+      <Fuente periodo={`del ${fechaCorta(datos.periodo.desde)} al ${fechaCorta(datos.periodo.hasta)}`} />
+    </Pantalla>
   );
 }
 
 function FilaTienda({ r, posicion, totalLista, abierta, alternar }: { r: ResultadoTienda; posicion: number; totalLista: number; abierta: boolean; alternar: () => void }) {
   const completa = r.faltantes.length === 0;
+  const tam = useTam();
   return (
-    <Pressable onPress={alternar} accessibilityRole="button" accessibilityState={{ expanded: abierta }} style={[s.tarjeta, { gap: 10 }]}>
-      <View style={s.fila}>
-        <Text style={[s.tenue, { width: 22, fontWeight: '700' }]}>{posicion}</Text>
+    <Tarjeta onPress={alternar} etiqueta={`${posicion}. ${r.tienda.n}, ${pesos(r.total)}. ${abierta ? 'Toca para cerrar' : 'Toca para ver el detalle'}`} estilo={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Texto v="subtitulo" estilo={{ width: tam(30), color: color.tenue }}>{posicion}</Texto>
         <View style={{ flex: 1 }}>
-          <Text style={s.texto} numberOfLines={1}>{titulo(r.tienda.n)}</Text>
-          <Text style={[s.tenue, !completa && { color: color.alerta }]}>
+          <Texto v="fuerte" lineas={2}>{titulo(r.tienda.n)}</Texto>
+          <Texto v="tenue" estilo={!completa ? { color: color.alerta } : undefined}>
             {completa ? 'Tiene toda tu lista' : `Tiene ${r.encontrados.length} de ${totalLista} productos`}
-          </Text>
+          </Texto>
         </View>
-        <Text style={s.precio}>{pesos(r.total)}</Text>
+        <Texto v="precio">{pesos(r.total)}</Texto>
+        <Ionicons name={abierta ? 'chevron-up' : 'chevron-down'} size={tam(24)} color={color.marca} />
       </View>
-      {abierta && (
-        <View style={{ gap: 8, paddingLeft: 32 }}>
-          <Text style={s.tenue}>{r.tienda.d}</Text>
-          {r.encontrados.map((e) => (
-            <LineaProducto key={e.articulo.clave} articulo={e.articulo} elegido={e.elegido} subtotal={e.subtotal} />
-          ))}
-          {r.faltantes.map((a) => (
-            <Text key={a.clave} style={{ color: color.alerta, fontSize: 14 }}>Sin precio: {titulo(a.producto)} {a.presentacion}</Text>
-          ))}
-          <Pressable onPress={() => abrirMapa(r.tienda)} accessibilityRole="link">
-            <Text style={{ color: color.marca, fontWeight: '600', paddingVertical: 4 }}>Ver en el mapa</Text>
-          </Pressable>
+      {abierta ? (
+        <View style={{ gap: 10 }}>
+          <Texto v="tenue">📍 {r.tienda.d}</Texto>
+          {r.encontrados.map((e) => <LineaProducto key={e.articulo.clave} articulo={e.articulo} elegido={e.elegido} subtotal={e.subtotal} />)}
+          {r.faltantes.map((a) => <Texto key={a.clave} estilo={{ color: color.alerta }}>✗ Sin precio: {titulo(a.producto)} {a.presentacion}</Texto>)}
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            <Boton titulo="Ver en el mapa" icono="map" variante="secundario" onPress={() => abrirMapa(r.tienda)} estilo={{ flexGrow: 1 }} />
+            <Boton titulo="Ya compré aquí" icono="checkmark-done" onPress={() => registrar(r.indice)} estilo={{ flexGrow: 1 }} />
+          </View>
         </View>
-      )}
-    </Pressable>
+      ) : null}
+    </Tarjeta>
   );
 }

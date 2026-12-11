@@ -14,7 +14,7 @@ export const pesos = (n: number) =>
 const RUIDO = new Set([
   'bolsa', 'plastico', 'caja', 'botella', 'lata', 'paquete', 'frasco', 'envase', 'bote', 'cartera', 'canastilla',
   'canasta', 'granel', 'o', 'de', 'en', 'con', 'y', 'la', 'el', 'cu', 'c', 'u', 'x', 'pza', 'pzas', 'pieza', 'piezas',
-  'kg', 'kgs', 'kilo', 'kilos', 'gr', 'grs', 'g', 'gramos', 'lt', 'lts', 'l', 'litro', 'litros', 'ml', 'tetrapak', 'sobre', 'sobres',
+  'kg', 'kgs', 'kilo', 'kilos', 'gr', 'grs', 'g', 'gramos', 'lt', 'lts', 'l', 'litro', 'litros', 'ml', 'tetrapak', 'sobre', 'sobres', 'rollo', 'rollos', 'charola',
 ]);
 
 const cacheVariedad = new Map<string, string>();
@@ -25,6 +25,9 @@ export function variedad(presentacion: string): string {
       .replace(/\d+(?:[.,]\d+)?/g, ' ')
       .split(/[^a-zñ]+/)
       .filter((w) => w && !RUIDO.has(w))
+      // Singular: "dobles hojas" y "doble hoja" son lo mismo.
+      .map((w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+      .filter((w, i, todas) => !RUIDO.has(w) && todas.indexOf(w) === i)
       .sort()
       .join(' ');
     cacheVariedad.set(presentacion, v);
